@@ -35,5 +35,27 @@ export function seedProgress(): SiteProgress[] {
   add(SHEET_DONE, () => 'done');
   add(SHEETING, () => 'sheeting');
   add(WEEDING, () => 'weeding');
+  rows.push(...novemberRows());
+  return rows;
+}
+
+// LINE報告（11月分）から反映：完工の報告が入った現場と、シート施工中の現場。
+// この時刻より古い記録しかない現場にだけ反映する（反映後にページで変えた分は上書きしない）。
+// スズメバチ・担当者などはそのまま残す
+export const SEED_NOV_AT = Date.parse('2026-11-25T01:45:00Z');
+const NOV_DONE = ['WEST-L-693', 'WEST-L-1203', 'WEST-L-1217', 'WEST-L-1241', 'WEST-L-1246', 'Lohas-1185', 'Lohas-1281'];
+const NOV_SHEETING = ['Lohas-1102', 'WEST-L-1479'];
+
+function novemberRows(): SiteProgress[] {
+  const rows: SiteProgress[] = [];
+  const add = (names: string[], stage: Stage) => {
+    for (const name of names) {
+      const site = SITES.find((s) => s.name === name);
+      if (!site) continue;
+      rows.push({ workNo: site.workNo, nextWeek: false, updatedAt: SEED_NOV_AT, ...stagePatch(stage) });
+    }
+  };
+  add(NOV_DONE, 'done');
+  add(NOV_SHEETING, 'sheeting');
   return rows;
 }
