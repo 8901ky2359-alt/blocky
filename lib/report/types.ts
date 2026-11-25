@@ -30,6 +30,7 @@ export type SiteProgress = {
   nextWeek: boolean; // 次週予定
   weedLead?: string; // 除草の担当者（現場の作業を頭で回している人）
   sheetLead?: string; // シート貼りの担当者
+  doneDate?: string; // 完工した日 YYYY-MM-DD（分からないときは無し＝不明）
   updatedAt: number;
 };
 
@@ -66,6 +67,7 @@ export function normalizeProgress(raw: any): SiteProgress {
       nextWeek: !!raw.nextWeek,
       weedLead: typeof raw.weedLead === 'string' && raw.weedLead.trim() ? raw.weedLead.trim() : undefined,
       sheetLead: typeof raw.sheetLead === 'string' && raw.sheetLead.trim() ? raw.sheetLead.trim() : undefined,
+      doneDate: typeof raw.doneDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.doneDate) ? raw.doneDate : undefined,
       updatedAt: Number(raw.updatedAt) || 0,
     };
   }

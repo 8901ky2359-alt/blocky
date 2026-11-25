@@ -42,20 +42,29 @@ export function seedProgress(): SiteProgress[] {
 // LINE報告（11月分）から反映：完工の報告が入った現場と、シート施工中の現場。
 // この時刻より古い記録しかない現場にだけ反映する（反映後にページで変えた分は上書きしない）。
 // スズメバチ・担当者などはそのまま残す
-export const SEED_NOV_AT = Date.parse('2026-11-25T01:45:00Z');
-const NOV_DONE = ['WEST-L-693', 'WEST-L-1203', 'WEST-L-1217', 'WEST-L-1241', 'WEST-L-1246', 'Lohas-1185', 'Lohas-1281'];
+// 完工日は LINE の内容から確かに分かるものだけ（分からないものは不明のまま）
+export const SEED_NOV_AT = Date.parse('2026-11-25T01:55:00Z');
+const NOV_DONE: Record<string, string | undefined> = {
+  'WEST-L-693': '2026-11-24',
+  'WEST-L-1203': '2026-11-24',
+  'WEST-L-1217': undefined,
+  'WEST-L-1241': '2026-11-24', // 手直し後の完工
+  'WEST-L-1246': '2026-11-13',
+  'Lohas-1185': '2026-11-24',
+  'Lohas-1281': undefined,
+};
 const NOV_SHEETING = ['Lohas-1102', 'WEST-L-1479'];
 
 function novemberRows(): SiteProgress[] {
   const rows: SiteProgress[] = [];
-  const add = (names: string[], stage: Stage) => {
+  const add = (names: string[], stage: Stage, dates: Record<string, string | undefined> = {}) => {
     for (const name of names) {
       const site = SITES.find((s) => s.name === name);
       if (!site) continue;
-      rows.push({ workNo: site.workNo, nextWeek: false, updatedAt: SEED_NOV_AT, ...stagePatch(stage) });
+      rows.push({ workNo: site.workNo, nextWeek: false, updatedAt: SEED_NOV_AT, ...stagePatch(stage), doneDate: dates[name] });
     }
   };
-  add(NOV_DONE, 'done');
+  add(Object.keys(NOV_DONE), 'done', NOV_DONE);
   add(NOV_SHEETING, 'sheeting');
   return rows;
 }

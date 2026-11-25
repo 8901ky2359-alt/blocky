@@ -1,6 +1,6 @@
 // ステータスの表示・色・LINE報告テキストの生成
 
-import { SiteSeed, SiteProgress, SiteType, Stage, stageOf } from './types';
+import { SiteSeed, SiteProgress, SiteType, Stage, stageOf, stagePatch } from './types';
 
 // 全体の状態区分（地図ピン色・フィルタ用）
 export type Overall = 'done' | 'weeded' | 'working' | 'none';
@@ -128,7 +128,7 @@ export function buildSiteShare(
     const p = get(s.workNo);
     const code = codeOf(s.workNo);
     lines.push('', `■ ${s.name}${code ? `（工番 ${code}）` : ''}`);
-    lines.push(`状況：${statusLabel(typeOf(s, p), p)}`);
+    lines.push(`状況：${statusLabel(typeOf(s, p), p)}${stageOf(p) === 'done' ? `（完工日 ${doneDateText(p)}）` : ''}`);
     if (s.address && !s.address.startsWith('住所未登録')) lines.push(`住所：${s.address}`);
     if (s.lat || s.lng) lines.push(`地図：${mapsUrl(s.lat, s.lng)}`);
     const leads = leadText(s, p);
@@ -208,4 +208,21 @@ export function inLandRange(site: SiteSeed, r: LandRange): boolean {
   if (r === 'mid') return v >= 1000 && v < 2000;
   if (r === 'large') return v >= 2000;
   return true;
+}
+
+// 完工日の表示（11/24 のように。分からないときは不明）
+export function doneDateText(p: SiteProgress): string {
+  if (!p.doneDate) return '不明';
+  const [, m, d] = p.doneDate.split('-').map(Number);
+  return `${m}/${d}`;
+}
+
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 状況を変えるときの更新内容：完工にしたら今日を完工日に（入っていれば残す）、完工以外にしたら完工日を消す
+export function stageChange(stage: Stage, p: SiteProgress): Partial<SiteProgress> {
+  return { ...stagePatch(stage), doneDate: stage === 'done' ? (p.doneDate ?? localToday()) : undefined };
 }

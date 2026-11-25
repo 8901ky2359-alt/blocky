@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SiteSeed, SiteProgress, SiteType, Stage, stageOf, stagePatch } from '@/lib/report/types';
-import { OVERALL_META, overallOf, statusLabel, isReportTarget, typeOf, mapsUrl, codeOf, landText } from '@/lib/report/status';
+import { SiteSeed, SiteProgress, SiteType, Stage, stageOf } from '@/lib/report/types';
+import { OVERALL_META, overallOf, statusLabel, isReportTarget, typeOf, mapsUrl, codeOf, landText, doneDateText, stageChange } from '@/lib/report/status';
 import { INSTRUCTION_PDFS } from '@/lib/report/instructionPdfs';
 
 export default function SiteRow({
@@ -92,6 +92,9 @@ export default function SiteRow({
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
               {type === '除草のみ' ? '除草のみ' : '防草シートあり'}
             </span>
+            {stage === 'done' && (
+              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700">完工日 {doneDateText(p)}</span>
+            )}
             {p.nextWeek && <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-blue-700">次週</span>}
             {p.weedLead && <span className="rounded bg-violet-100 px-1.5 py-0.5 font-bold text-violet-700">除草 {p.weedLead}</span>}
             {p.sheetLead && type === 'シートあり' && (
@@ -163,7 +166,7 @@ export default function SiteRow({
               {stageOptions(type).map((o) => (
                 <button
                   key={o.stage}
-                  onClick={() => onChange(stagePatch(o.stage))}
+                  onClick={() => onChange(stageChange(o.stage, p))}
                   className={`rounded-lg py-2.5 text-[13px] font-bold ${
                     shownStage === o.stage ? 'bg-fw-green text-white' : 'border border-slate-200 bg-white text-slate-600'
                   } ${o.stage === 'done' ? 'col-span-2' : ''}`}
@@ -183,6 +186,19 @@ export default function SiteRow({
             />
             <span className="text-sm font-bold text-slate-700">スズメバチの巣駆除も完了</span>
           </label>
+
+          {stage === 'done' && (
+            <label className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
+              <span className="w-16 shrink-0 text-[12px] font-bold text-slate-600">完工日</span>
+              <input
+                type="date"
+                value={p.doneDate ?? ''}
+                onChange={(e) => onChange({ doneDate: e.target.value || undefined })}
+                className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-sm"
+              />
+              {!p.doneDate && <span className="shrink-0 text-xs text-slate-400">不明</span>}
+            </label>
+          )}
 
           <p className="text-center text-[11px] text-slate-400">
             現在の状態：<span className="font-bold text-slate-600">{label}</span>
