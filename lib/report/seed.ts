@@ -43,11 +43,12 @@ export function seedProgress(): SiteProgress[] {
 // この時刻より古い記録しかない現場にだけ反映する（反映後にページで変えた分は上書きしない）。
 // スズメバチ・担当者などはそのまま残す
 // 完工日は LINE の内容から確かに分かるものだけ（分からないものは不明のまま）
-export const SEED_NOV_AT = Date.parse('2026-11-25T01:55:00Z');
+export const SEED_NOV_AT = Date.parse('2026-11-25T02:10:00Z');
 const NOV_DONE: Record<string, string | undefined> = {
   'WEST-L-693': '2026-11-24',
   'WEST-L-1203': '2026-11-24',
-  'WEST-L-1217': undefined,
+  'WEST-L-1217': '2026-11-20',
+  'WEST-L-1218': '2026-11-20',
   'WEST-L-1241': '2026-11-24', // 手直し後の完工
   'WEST-L-1246': '2026-11-13',
   'Lohas-1185': '2026-11-24',
