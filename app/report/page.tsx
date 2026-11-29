@@ -20,6 +20,13 @@ const TOOLS = [
     letter: '写',
     color: 'from-[#ffb340] to-[#e8740c]',
   },
+  {
+    href: '/report/roster',
+    name: '人員配置',
+    desc: '日ごとに、誰がどのエリア・仕事に入るかをタップで決めて、LINE用の文章にする',
+    letter: '人',
+    color: 'from-[#5b8def] to-[#2f5fc4]',
+  },
 ];
 
 export default function ToolboxPage() {
