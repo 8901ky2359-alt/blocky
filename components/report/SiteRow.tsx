@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SiteSeed, SiteProgress, SiteType, Stage, stageOf } from '@/lib/report/types';
-import { OVERALL_META, overallOf, statusLabel, isReportTarget, typeOf, mapsUrl, codeOf, landText, doneDateText, stageChange } from '@/lib/report/status';
+import { OVERALL_META, overallOf, statusLabel, isReportTarget, typeOf, mapsUrl, codeOf, landText, doneDateText, stageChange, shortDay } from '@/lib/report/status';
 import { INSTRUCTION_PDFS } from '@/lib/report/instructionPdfs';
 
 export default function SiteRow({
@@ -32,21 +32,21 @@ export default function SiteRow({
   const shownStage: Stage = type === '除草のみ' && stage === 'weeded' ? 'done' : stage;
   const hasCoords = !!(site.lat || site.lng);
 
+  // 1行目：名前と状況。2行目：工番・エリア・広さ。3行目：担当・完工日などあるものだけ
+  const tags: { text: string; cls: string }[] = [];
+  if (site.priority) tags.push({ text: '優先', cls: 'bg-red-50 text-red-600' });
+  if (stage === 'done') tags.push({ text: `完工 ${doneDateText(p)}`, cls: 'bg-emerald-50 text-emerald-700' });
+  if (p.fixDate) tags.push({ text: `手直し ${shortDay(p.fixDate)}`, cls: 'bg-amber-50 text-amber-700' });
+  if (p.nextWeek) tags.push({ text: '次週', cls: 'bg-blue-50 text-blue-700' });
+  if (p.weedLead) tags.push({ text: `除草 ${p.weedLead}`, cls: 'bg-slate-100 text-slate-600' });
+  if (p.sheetLead && type === 'シートあり') tags.push({ text: `シート ${p.sheetLead}`, cls: 'bg-slate-100 text-slate-600' });
+
   return (
-    <div
-      className={`rounded-xl border bg-white shadow-sm ${
-        stage === 'done' ? 'border-emerald-300' : reportTarget ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200'
-      }`}
-    >
-      <div className="flex items-start gap-2 p-3">
+    <div className={`rounded-2xl bg-white shadow-sm ${open ? 'ring-1 ring-slate-300' : ''}`}>
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
         {onToggleSelect ? (
           // 共有する現場を選ぶ◯（枠の色は進み具合の色）
-          <button
-            onClick={onToggleSelect}
-            aria-label={`${site.name}を選ぶ`}
-            aria-pressed={selected}
-            className="-m-1 shrink-0 p-1"
-          >
+          <button onClick={onToggleSelect} aria-label={`${site.name}を選ぶ`} aria-pressed={selected} className="-m-1 shrink-0 p-1">
             <span
               className={`grid h-6 w-6 place-items-center rounded-full border-2 text-[13px] font-bold ${selected ? 'border-fw-green bg-fw-green text-white' : ''}`}
               style={selected ? undefined : { borderColor: meta.color }}
@@ -55,61 +55,38 @@ export default function SiteRow({
             </span>
           </button>
         ) : (
-          <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: meta.color }} aria-hidden />
+          <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: meta.color }} aria-hidden />
         )}
         <button onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-bold text-slate-800">{site.name}</span>
-            {stage === 'done' && (
-              <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-                完工
-              </span>
-            )}
-            {reportTarget && (
-              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">
-                報告対象
-              </span>
-            )}
-            {site.priority && (
-              <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-bold text-red-600">
-                優先
-              </span>
-            )}
-            {instructionUrl && (
-              <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold text-sky-700">
-                📄 資料あり
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            工番 {codeOf(site.workNo) || 'なし'}・{site.area}・<span className={site.land > 0 ? 'font-bold text-slate-600' : ''}>広さ {landText(site)}</span>
-          </p>
-          <p className="mt-0.5 truncate text-xs text-slate-500">📍 {site.address}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span className="rounded px-1.5 py-0.5 font-bold text-white" style={{ background: meta.color }}>
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-[15px] font-bold text-slate-800">{site.name}</span>
+            <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: meta.color }}>
               {label}
             </span>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
-              {type === '除草のみ' ? '除草のみ' : '防草シートあり'}
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] text-slate-400">
+            {codeOf(site.workNo) || '工番なし'}・{site.area}・{landText(site)}
+            {instructionUrl && '・📄'}
+          </span>
+          {tags.length > 0 && (
+            <span className="mt-1 flex flex-wrap gap-1">
+              {tags.map((t) => (
+                <span key={t.text} className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${t.cls}`}>
+                  {t.text}
+                </span>
+              ))}
             </span>
-            {stage === 'done' && (
-              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700">完工日 {doneDateText(p)}</span>
-            )}
-            {p.nextWeek && <span className="rounded bg-blue-100 px-1.5 py-0.5 font-bold text-blue-700">次週</span>}
-            {p.weedLead && <span className="rounded bg-violet-100 px-1.5 py-0.5 font-bold text-violet-700">除草 {p.weedLead}</span>}
-            {p.sheetLead && type === 'シートあり' && (
-              <span className="rounded bg-violet-100 px-1.5 py-0.5 font-bold text-violet-700">シート {p.sheetLead}</span>
-            )}
-          </div>
+          )}
         </button>
         {hasCoords && (
           <a
             href={mapsUrl(site.lat, site.lng)}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-center text-[10px] font-bold text-slate-600"
+            aria-label={`${site.name}の地図`}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-base"
           >
-            🗺<br />地図
+            🗺
           </a>
         )}
       </div>
@@ -119,6 +96,7 @@ export default function SiteRow({
           {/* 現場資料（PDF。指示書そのものの場合と、現場地図・範囲図など指示書の代わりになる
               資料の場合がある。Googleドライブに指示書という名前のファイルが無い現場が多いため、
               「指示書」と断定せず「資料」としている */}
+          <p className="text-xs text-slate-500">📍 {site.address}{site.hasKey && '　🔑 鍵あり'}</p>
           {instructionUrl && (
             <a
               href={instructionUrl}
@@ -199,6 +177,17 @@ export default function SiteRow({
               {!p.doneDate && <span className="shrink-0 text-xs text-slate-400">不明</span>}
             </label>
           )}
+
+          <label className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
+            <span className="w-16 shrink-0 text-[12px] font-bold text-slate-600">手直し完了</span>
+            <input
+              type="date"
+              value={p.fixDate ?? ''}
+              onChange={(e) => onChange({ fixDate: e.target.value || undefined })}
+              className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-sm"
+            />
+            {!p.fixDate && <span className="shrink-0 text-xs text-slate-400">なし</span>}
+          </label>
 
           <p className="text-center text-[11px] text-slate-400">
             現在の状態：<span className="font-bold text-slate-600">{label}</span>

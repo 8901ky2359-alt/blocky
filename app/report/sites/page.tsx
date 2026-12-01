@@ -20,8 +20,8 @@ export default function ReportPage() {
             ‹ ツールボックス
           </Link>
         </header>
-        <h1 className="px-4 pb-1 pt-1 text-[28px] font-extrabold">防草シート管理</h1>
-        <p className="px-4 pb-3 text-sm text-fw-muted">工番・記号で検索、除草／防草シートの進み具合の管理、地図、LINE報告</p>
+        <h1 className="px-4 pb-3 pt-1 text-[28px] font-extrabold">防草シート管理</h1>
+        
         <main className="px-4 pb-16">
           <ReportListView />
         </main>

@@ -129,6 +129,7 @@ export function buildSiteShare(
     const code = codeOf(s.workNo);
     lines.push('', `■ ${s.name}${code ? `（工番 ${code}）` : ''}`);
     lines.push(`状況：${statusLabel(typeOf(s, p), p)}${stageOf(p) === 'done' ? `（完工日 ${doneDateText(p)}）` : ''}`);
+    if (p.fixDate) lines.push(`手直し完了：${shortDay(p.fixDate)}`);
     if (s.address && !s.address.startsWith('住所未登録')) lines.push(`住所：${s.address}`);
     if (s.lat || s.lng) lines.push(`地図：${mapsUrl(s.lat, s.lng)}`);
     const leads = leadText(s, p);
@@ -212,9 +213,62 @@ export function inLandRange(site: SiteSeed, r: LandRange): boolean {
 
 // 完工日の表示（11/24 のように。分からないときは不明）
 export function doneDateText(p: SiteProgress): string {
-  if (!p.doneDate) return '不明';
-  const [, m, d] = p.doneDate.split('-').map(Number);
+  return p.doneDate ? shortDay(p.doneDate) : '不明';
+}
+
+export function shortDay(date: string): string {
+  const [, m, d] = date.split('-').map(Number);
   return `${m}/${d}`;
+}
+
+// ---- 月ごとの完工 ----
+// 新規完工：完工日がその月（手直しの日と同じ日なら手直しの方に入れる）
+// 手直し完了：手直し完了日がその月
+export type MonthEntry = { site: SiteSeed; date: string };
+
+export function monthDone(sites: SiteSeed[], get: (workNo: string) => SiteProgress, month: string) {
+  const fresh: MonthEntry[] = [];
+  const fixed: MonthEntry[] = [];
+  for (const s of sites) {
+    const p = get(s.workNo);
+    if (p.fixDate?.startsWith(month)) fixed.push({ site: s, date: p.fixDate });
+    if (stageOf(p) === 'done' && p.doneDate?.startsWith(month) && p.doneDate !== p.fixDate) fresh.push({ site: s, date: p.doneDate });
+  }
+  const order = (a: MonthEntry, b: MonthEntry) => (a.date < b.date ? -1 : a.date > b.date ? 1 : byName(a.site, b.site));
+  return { fresh: fresh.sort(order), fixed: fixed.sort(order) };
+}
+
+// 完工・手直しがある月（新しい順）
+export function doneMonths(sites: SiteSeed[], get: (workNo: string) => SiteProgress): string[] {
+  const m = new Set<string>();
+  for (const s of sites) {
+    const p = get(s.workNo);
+    if (stageOf(p) === 'done' && p.doneDate) m.add(p.doneDate.slice(0, 7));
+    if (p.fixDate) m.add(p.fixDate.slice(0, 7));
+  }
+  return [...m].sort().reverse();
+}
+
+// LINE用：月の完工報告（新規完工／手直し完了、日付順。現場名・工番・住所）
+export function monthReport(month: string, fresh: MonthEntry[], fixed: MonthEntry[]): string {
+  const mm = Number(month.slice(5, 7));
+  const block = (title: string, list: MonthEntry[]) => {
+    const out = ['━━━━━━━━━━', `◆ ${title}（${list.length}件）`, '━━━━━━━━━━'];
+    let last = '';
+    for (const e of list) {
+      if (e.date !== last) out.push('', `■ ${shortDay(e.date)}`);
+      else out.push('');
+      last = e.date;
+      const code = codeOf(e.site.workNo);
+      out.push(`${e.site.name}${code ? `（工番 ${code}）` : ''}`);
+      if (e.site.address && !e.site.address.startsWith('住所未登録')) out.push(e.site.address);
+    }
+    return out;
+  };
+  const lines = [`【${mm}月 完工現場】合計${fresh.length + fixed.length}件`, `新規完工 ${fresh.length}件／手直し完了 ${fixed.length}件`, ''];
+  if (fresh.length) lines.push(...block('新規完工', fresh), '');
+  if (fixed.length) lines.push(...block('手直し完了', fixed));
+  return lines.join('\n').trim();
 }
 
 function localToday(): string {

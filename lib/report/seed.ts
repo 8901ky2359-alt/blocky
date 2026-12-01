@@ -69,3 +69,27 @@ function novemberRows(): SiteProgress[] {
   add(NOV_SHEETING, 'sheeting');
   return rows;
 }
+
+// ---- LINE報告の追加反映（ページで直した現場にも、足りない項目だけを足す。各端末で1回だけ） ----
+export type Patch = { id: string; apply: (p: SiteProgress, name: string) => Partial<SiteProgress> | null };
+
+const NOV_FIX: Record<string, string> = {
+  'WEST-L-1171': '2026-11-13',
+  'WEST-L-1228': '2026-11-13',
+  'WEST-L-1249': '2026-11-13',
+  'WEST-L-1250': '2026-11-13',
+  'WEST-L-903': '2026-11-16',
+  'WEST-L-1437': '2026-11-16',
+  'WEST-L-1241': '2026-11-24',
+};
+
+export const PATCHES: Patch[] = [
+  // 11月の手直し（是正）完了
+  { id: 'nov-fix', apply: (p, name) => (NOV_FIX[name] && !p.fixDate ? { fixDate: NOV_FIX[name] } : null) },
+  // WEST-L-1479：11/27 完工
+  {
+    id: 'nov-1479',
+    apply: (p, name) =>
+      name !== 'WEST-L-1479' ? null : p.done ? (p.doneDate ? null : { doneDate: '2026-11-27' }) : { ...stagePatch('done'), doneDate: '2026-11-27' },
+  },
+];
