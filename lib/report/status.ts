@@ -252,16 +252,15 @@ export function doneMonths(sites: SiteSeed[], get: (workNo: string) => SiteProgr
 // LINE用：月の完工報告（新規完工／手直し完了、日付順。現場名・工番・住所）
 export function monthReport(month: string, fresh: MonthEntry[], fixed: MonthEntry[]): string {
   const mm = Number(month.slice(5, 7));
-  // 日付ごとに線で区切り、現場名・工番・住所・位置情報（地図のURL）を載せる
+  // 日付ごとにまとめ、現場名・工番・住所・位置情報（地図のURL）を載せる
   const block = (title: string, list: MonthEntry[]) => {
-    const out = ['━━━━━━━━━━', `◆ ${title}（${list.length}件）`, '━━━━━━━━━━'];
+    const out = [`◆ ${title}（${list.length}件）`];
     let last = '';
     for (const e of list) {
       if (e.date !== last) {
         const n = list.filter((x) => x.date === e.date).length;
-        out.push('', '────────────', `■ ${shortDay(e.date)}（${n}件）`, '────────────');
-      }
-      out.push('');
+        out.push('', `■ ${shortDay(e.date)}（${n}件）`);
+      } else out.push('');
       last = e.date;
       const code = codeOf(e.site.workNo);
       out.push(e.site.name);
@@ -272,8 +271,10 @@ export function monthReport(month: string, fresh: MonthEntry[], fixed: MonthEntr
     return out;
   };
   const lines = [`【${mm}月 完工現場】合計${fresh.length + fixed.length}件`, `新規完工 ${fresh.length}件／手直し完了 ${fixed.length}件`, ''];
-  if (fresh.length) lines.push(...block('新規完工', fresh), '');
-  if (fixed.length) lines.push(...block('手直し完了', fixed));
+  // 新規完工と手直し完了の間だけ線で区切る
+  const RULE = '━━━━━━━━━━━━';
+  if (fresh.length) lines.push(RULE, ...block('新規完工', fresh), '');
+  if (fixed.length) lines.push(RULE, ...block('手直し完了', fixed));
   return lines.join('\n').trim();
 }
 
