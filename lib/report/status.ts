@@ -252,16 +252,22 @@ export function doneMonths(sites: SiteSeed[], get: (workNo: string) => SiteProgr
 // LINE用：月の完工報告（新規完工／手直し完了、日付順。現場名・工番・住所）
 export function monthReport(month: string, fresh: MonthEntry[], fixed: MonthEntry[]): string {
   const mm = Number(month.slice(5, 7));
+  // 日付ごとに線で区切り、現場名・工番・住所・位置情報（地図のURL）を載せる
   const block = (title: string, list: MonthEntry[]) => {
     const out = ['━━━━━━━━━━', `◆ ${title}（${list.length}件）`, '━━━━━━━━━━'];
     let last = '';
     for (const e of list) {
-      if (e.date !== last) out.push('', `■ ${shortDay(e.date)}`);
-      else out.push('');
+      if (e.date !== last) {
+        const n = list.filter((x) => x.date === e.date).length;
+        out.push('', '────────────', `■ ${shortDay(e.date)}（${n}件）`, '────────────');
+      }
+      out.push('');
       last = e.date;
       const code = codeOf(e.site.workNo);
-      out.push(`${e.site.name}${code ? `（工番 ${code}）` : ''}`);
-      if (e.site.address && !e.site.address.startsWith('住所未登録')) out.push(e.site.address);
+      out.push(e.site.name);
+      if (code) out.push(`工番：${code}`);
+      if (e.site.address && !e.site.address.startsWith('住所未登録')) out.push(`住所：${e.site.address}`);
+      if (e.site.lat || e.site.lng) out.push(`地図：${mapsUrl(e.site.lat, e.site.lng)}`);
     }
     return out;
   };
