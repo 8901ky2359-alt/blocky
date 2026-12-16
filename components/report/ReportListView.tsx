@@ -19,6 +19,7 @@ import {
   inLandRange,
   isReportTarget,
   leadNames,
+  mainLead,
   monthDone,
   monthReport,
   shortDay,
@@ -332,8 +333,8 @@ function MonthView({ get }: { get: (workNo: string) => SiteProgress }) {
         </button>
       </div>
 
-      <MonthBlock title="新規完工" color="bg-emerald-500" list={fresh} />
-      <MonthBlock title="手直し完了" color="bg-amber-500" list={fixed} />
+      <MonthBlock title="新規完工" color="bg-emerald-500" list={fresh} get={get} />
+      <MonthBlock title="手直し完了" color="bg-amber-500" list={fixed} get={get} />
 
       {unknown > 0 && <p className="text-center text-xs text-slate-400">完工日が不明の現場が{unknown}件あります（一覧で現場を開くと入れられます）</p>}
 
@@ -358,7 +359,17 @@ function MonthView({ get }: { get: (workNo: string) => SiteProgress }) {
   );
 }
 
-function MonthBlock({ title, color, list }: { title: string; color: string; list: { site: (typeof SITES)[number]; date: string }[] }) {
+function MonthBlock({
+  title,
+  color,
+  list,
+  get,
+}: {
+  title: string;
+  color: string;
+  list: { site: (typeof SITES)[number]; date: string }[];
+  get: (workNo: string) => SiteProgress;
+}) {
   return (
     <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
       <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2.5">
@@ -381,6 +392,17 @@ function MonthBlock({ title, color, list }: { title: string; color: string; list
               </span>
               <span className="block truncate text-xs text-slate-500">{e.site.address}</span>
             </span>
+            {/* 担当者（入っていなければ「担当未定」） */}
+            {(() => {
+              const lead = mainLead(e.site, get(e.site.workNo));
+              return (
+                <span
+                  className={`shrink-0 self-center rounded-full px-2 py-0.5 text-[11px] font-bold ${lead ? 'bg-slate-100 text-slate-700' : 'text-slate-300'}`}
+                >
+                  {lead ?? '担当未定'}
+                </span>
+              );
+            })()}
           </div>
         ))
       )}

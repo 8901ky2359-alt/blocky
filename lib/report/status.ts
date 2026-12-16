@@ -117,7 +117,7 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
       for (const { s, d } of dated) {
         // 完工した現場には担当者も（シートありはシート貼り、除草のみは除草の担当。いなければ付けない）
         const p = get(s.workNo);
-        const lead = stageOf(p) === 'done' ? (typeOf(s, p) === 'シートあり' ? p.sheetLead ?? p.weedLead : p.weedLead ?? p.sheetLead) : undefined;
+        const lead = stageOf(p) === 'done' ? mainLead(s, p) : undefined;
         lines.push(`${d ? shortDay(d) : '不明'}　${s.name}${lead ? `（担当：${lead}）` : ''}`);
       }
     } else if (g === 'シート施工途中') {
@@ -157,6 +157,11 @@ export function buildSiteShare(
     if (pdf) lines.push(`資料：${pdf}`);
   }
   return lines.join('\n');
+}
+
+// 主な担当者：シートありはシート貼り、除草のみは除草の担当（いなければもう一方）
+export function mainLead(site: SiteSeed, p: SiteProgress): string | undefined {
+  return typeOf(site, p) === 'シートあり' ? p.sheetLead ?? p.weedLead : p.weedLead ?? p.sheetLead;
 }
 
 // 担当者の表示（除草 山田・シート貼り 佐藤）。除草のみの現場はシート貼りを出さない
