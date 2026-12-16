@@ -114,7 +114,12 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
     if (g === '除草のみ完了' || g === '除草＋シート完了') {
       const dated = list.map((s) => ({ s, d: get(s.workNo).doneDate }));
       dated.sort((a, b) => (a.d && b.d ? (a.d < b.d ? -1 : a.d > b.d ? 1 : byName(a.s, b.s)) : a.d ? -1 : b.d ? 1 : byName(a.s, b.s)));
-      for (const { s, d } of dated) lines.push(`${d ? shortDay(d) : '不明'}　${s.name}`);
+      for (const { s, d } of dated) {
+        // 完工した現場には担当者も（シートありはシート貼り、除草のみは除草の担当。いなければ付けない）
+        const p = get(s.workNo);
+        const lead = stageOf(p) === 'done' ? (typeOf(s, p) === 'シートあり' ? p.sheetLead ?? p.weedLead : p.weedLead ?? p.sheetLead) : undefined;
+        lines.push(`${d ? shortDay(d) : '不明'}　${s.name}${lead ? `（担当：${lead}）` : ''}`);
+      }
     } else {
       for (const s of list) lines.push(s.name);
     }
