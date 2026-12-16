@@ -226,13 +226,30 @@ export function shortDay(date: string): string {
 // 手直し完了：手直し完了日がその月
 export type MonthEntry = { site: SiteSeed; date: string };
 
+// 締め日：毎月24日。「11月分」＝10/25〜11/24
+export const CLOSING_DAY = 24;
+
+// その日付が何月分か（YYYY-MM）。25日以降は翌月分
+export function periodOf(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const n = d > CLOSING_DAY ? new Date(y, m, 1) : new Date(y, m - 1, 1);
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// 「10/25〜11/24」のような期間の表示
+export function periodRange(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const prev = new Date(y, m - 2, 1);
+  return `${prev.getMonth() + 1}/${CLOSING_DAY + 1}〜${m}/${CLOSING_DAY}`;
+}
+
 export function monthDone(sites: SiteSeed[], get: (workNo: string) => SiteProgress, month: string) {
   const fresh: MonthEntry[] = [];
   const fixed: MonthEntry[] = [];
   for (const s of sites) {
     const p = get(s.workNo);
-    if (p.fixDate?.startsWith(month)) fixed.push({ site: s, date: p.fixDate });
-    if (stageOf(p) === 'done' && p.doneDate?.startsWith(month) && p.doneDate !== p.fixDate) fresh.push({ site: s, date: p.doneDate });
+    if (p.fixDate && periodOf(p.fixDate) === month) fixed.push({ site: s, date: p.fixDate });
+    if (stageOf(p) === 'done' && p.doneDate && periodOf(p.doneDate) === month && p.doneDate !== p.fixDate) fresh.push({ site: s, date: p.doneDate });
   }
   const order = (a: MonthEntry, b: MonthEntry) => (a.date < b.date ? -1 : a.date > b.date ? 1 : byName(a.site, b.site));
   return { fresh: fresh.sort(order), fixed: fixed.sort(order) };
@@ -243,8 +260,8 @@ export function doneMonths(sites: SiteSeed[], get: (workNo: string) => SiteProgr
   const m = new Set<string>();
   for (const s of sites) {
     const p = get(s.workNo);
-    if (stageOf(p) === 'done' && p.doneDate) m.add(p.doneDate.slice(0, 7));
-    if (p.fixDate) m.add(p.fixDate.slice(0, 7));
+    if (stageOf(p) === 'done' && p.doneDate) m.add(periodOf(p.doneDate));
+    if (p.fixDate) m.add(periodOf(p.fixDate));
   }
   return [...m].sort().reverse();
 }
@@ -270,7 +287,7 @@ export function monthReport(month: string, fresh: MonthEntry[], fixed: MonthEntr
     }
     return out;
   };
-  const lines = [`【${mm}月 完工現場】合計${fresh.length + fixed.length}件`, `新規完工 ${fresh.length}件／手直し完了 ${fixed.length}件`, ''];
+  const lines = [`【${mm}月分 完工現場（${periodRange(month)}）】合計${fresh.length + fixed.length}件`, `新規完工 ${fresh.length}件／手直し完了 ${fixed.length}件`, ''];
   // 新規完工と手直し完了の間だけ線で区切る
   const RULE = '━━━━━━━━━━━━';
   if (fresh.length) lines.push(RULE, ...block('新規完工', fresh), '');

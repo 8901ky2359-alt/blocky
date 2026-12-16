@@ -14,6 +14,8 @@ import {
   byProgress,
   codeOf,
   doneMonths,
+  periodOf,
+  periodRange,
   inLandRange,
   isReportTarget,
   leadNames,
@@ -297,7 +299,8 @@ export default function ReportListView() {
 // ---- 月別の完工：新規完工と手直し完了を分けて、日付順に ----
 function MonthView({ get }: { get: (workNo: string) => SiteProgress }) {
   const months = useMemo(() => doneMonths(SITES, get), [get]);
-  const thisMonth = new Date().toISOString().slice(0, 7);
+  const d = new Date();
+  const thisMonth = periodOf(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   const [month, setMonth] = useState(() => months[0] ?? thisMonth);
   const [showText, setShowText] = useState(false);
   const { fresh, fixed } = useMemo(() => monthDone(SITES, get, month), [get, month]);
@@ -317,8 +320,9 @@ function MonthView({ get }: { get: (workNo: string) => SiteProgress }) {
         </button>
         <span className="text-center">
           <span className="block text-lg font-extrabold">
-            {yy}年{mm}月
+            {yy}年{mm}月分
           </span>
+          <span className="block text-xs text-slate-500">{periodRange(month)}（24日締め）</span>
           <span className="block text-xs text-slate-500">
             合計 {fresh.length + fixed.length}件（新規 {fresh.length}・手直し {fixed.length}）
           </span>
@@ -338,14 +342,14 @@ function MonthView({ get }: { get: (workNo: string) => SiteProgress }) {
         disabled={fresh.length + fixed.length === 0}
         className="w-full rounded-xl bg-fw-green py-3.5 text-sm font-black text-white disabled:opacity-40"
       >
-        {mm}月の完工報告を作成（LINE）
+        {mm}月分の完工報告を作成（LINE）
       </button>
       {showText && (
         <ReportSheet
           sites={[]}
           get={get}
           onClose={() => setShowText(false)}
-          title={`${mm}月の完工報告`}
+          title={`${mm}月分の完工報告`}
           description="新規完工と手直し完了を分けて、日付順に並べています。送る前に書き換えられます。"
           build={() => monthReport(month, fresh, fixed)}
         />
