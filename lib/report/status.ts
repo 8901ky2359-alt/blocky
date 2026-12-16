@@ -110,8 +110,8 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
     const list = groups.get(g)!.sort(byName);
     if (list.length === 0) continue;
     lines.push('', `■${g}（${list.length}件）`);
-    // 完了した区分は「日付　現場名」（完工日の順、分からないものは「不明」で最後）。途中の区分は現場名だけ
-    if (g === '除草のみ完了' || g === '除草＋シート完了') {
+    // 除草＋シート完了は「日付　現場名（担当）」（完工日の順、分からないものは「不明」で最後）。ほかの区分は現場名だけ
+    if (g === '除草＋シート完了') {
       const dated = list.map((s) => ({ s, d: get(s.workNo).doneDate }));
       dated.sort((a, b) => (a.d && b.d ? (a.d < b.d ? -1 : a.d > b.d ? 1 : byName(a.s, b.s)) : a.d ? -1 : b.d ? 1 : byName(a.s, b.s)));
       for (const { s, d } of dated) {
