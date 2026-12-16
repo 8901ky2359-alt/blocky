@@ -110,7 +110,7 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
     const list = groups.get(g)!.sort(byName);
     if (list.length === 0) continue;
     lines.push('', `■${g}（${list.length}件）`);
-    // 除草＋シート完了は「日付　現場名（担当）」（完工日の順、分からないものは「不明」で最後）。ほかの区分は現場名だけ
+    // 除草＋シート完了は「日付　現場名（担当）」（完工日の順、分からないものは「不明」で最後）。シート施工途中は「現場名（担当）」。ほかは現場名だけ
     if (g === '除草＋シート完了') {
       const dated = list.map((s) => ({ s, d: get(s.workNo).doneDate }));
       dated.sort((a, b) => (a.d && b.d ? (a.d < b.d ? -1 : a.d > b.d ? 1 : byName(a.s, b.s)) : a.d ? -1 : b.d ? 1 : byName(a.s, b.s)));
@@ -119,6 +119,12 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
         const p = get(s.workNo);
         const lead = stageOf(p) === 'done' ? (typeOf(s, p) === 'シートあり' ? p.sheetLead ?? p.weedLead : p.weedLead ?? p.sheetLead) : undefined;
         lines.push(`${d ? shortDay(d) : '不明'}　${s.name}${lead ? `（担当：${lead}）` : ''}`);
+      }
+    } else if (g === 'シート施工途中') {
+      // シート施工途中は担当者（シート貼り）も
+      for (const s of list) {
+        const lead = get(s.workNo).sheetLead;
+        lines.push(`${s.name}${lead ? `（担当：${lead}）` : ''}`);
       }
     } else {
       for (const s of list) lines.push(s.name);
