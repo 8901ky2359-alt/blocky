@@ -24,7 +24,8 @@ export type SiteProgress = {
   workNo: string;
   siteType?: SiteType; // 未設定なら既定（工番あり=シートあり / リスト外=除草のみ）
   stage?: Stage; // 未設定の古いデータは weedDone / done から決める
-  bee?: boolean; // スズメバチの巣駆除まで完了
+  bee?: boolean; // 旧：スズメバチの巣駆除まで完了（今はメモに書く。読み込み時にメモへ移す）
+  memo?: string; // メモ（スズメバチなど特別なこと）
   weedDone: boolean; // 除草作業が完了（stage から自動で合わせる。古い端末との互換用）
   done: boolean; // 完工（stage から自動で合わせる）
   nextWeek: boolean; // 次週予定
@@ -64,6 +65,13 @@ export function normalizeProgress(raw: any): SiteProgress {
       siteType: raw.siteType,
       stage: STAGES.includes(raw.stage) ? raw.stage : undefined,
       bee: !!raw.bee,
+      // 以前のスズメバチのチェックは、メモが空ならメモに書き換えて残す
+      memo:
+        typeof raw.memo === 'string' && raw.memo.trim()
+          ? raw.memo
+          : raw.bee
+            ? 'スズメバチの巣駆除 完了'
+            : undefined,
       weedDone: !!raw.weedDone,
       done: !!raw.done,
       nextWeek: !!raw.nextWeek,

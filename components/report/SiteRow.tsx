@@ -38,6 +38,7 @@ export default function SiteRow({
   if (stage === 'done') tags.push({ text: `完工 ${doneDateText(p)}`, cls: 'bg-emerald-50 text-emerald-700' });
   if (p.fixDate) tags.push({ text: `手直し ${shortDay(p.fixDate)}`, cls: 'bg-amber-50 text-amber-700' });
   if (p.nextWeek) tags.push({ text: '次週', cls: 'bg-blue-50 text-blue-700' });
+  if (p.memo?.trim()) tags.push({ text: `📝 ${p.memo.trim().split('\n')[0].slice(0, 16)}`, cls: 'bg-yellow-50 text-yellow-800' });
   if (p.weedLead) tags.push({ text: `除草 ${p.weedLead}`, cls: 'bg-slate-100 text-slate-600' });
   if (p.sheetLead && type === 'シートあり') tags.push({ text: `シート ${p.sheetLead}`, cls: 'bg-slate-100 text-slate-600' });
 
@@ -155,15 +156,7 @@ export default function SiteRow({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
-            <input
-              type="checkbox"
-              checked={!!p.bee}
-              onChange={(e) => onChange({ bee: e.target.checked })}
-              className="h-5 w-5 accent-amber-600"
-            />
-            <span className="text-sm font-bold text-slate-700">スズメバチの巣駆除も完了</span>
-          </label>
+          <MemoField value={p.memo} onSave={(v) => onChange({ memo: v, bee: false })} />
 
           {stage === 'done' && (
             <label className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5">
@@ -216,6 +209,28 @@ export default function SiteRow({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+// メモ（スズメバチなど特別なこと）。入力欄を離れたときに保存
+function MemoField({ value, onSave }: { value?: string; onSave: (v: string | undefined) => void }) {
+  const [text, setText] = useState(value ?? '');
+  useEffect(() => setText(value ?? ''), [value]);
+  return (
+    <div>
+      <p className="mb-1 text-[11px] font-bold text-slate-600">メモ</p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          const t = text.trim();
+          if (t !== (value ?? '').trim()) onSave(t || undefined);
+        }}
+        rows={2}
+        placeholder="例: スズメバチの巣を駆除済み／鍵が固い　など"
+        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm outline-none focus:border-fw-green"
+      />
     </div>
   );
 }

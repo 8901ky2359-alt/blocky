@@ -111,8 +111,6 @@ export function buildProgressReport(sites: SiteSeed[], get: (workNo: string) => 
     if (list.length === 0) continue;
     lines.push('', `■${g}（${list.length}件）`);
     for (const s of list) lines.push(s.name);
-    const bees = list.filter((s) => get(s.workNo).bee).map((s) => s.name);
-    if (bees.length) lines.push(`※${bees.join('・')}はスズメバチの巣駆除も完了`);
   }
   return lines.join('\n');
 }
@@ -136,6 +134,7 @@ export function buildSiteShare(
     if (leads) lines.push(`担当：${leads}`);
     lines.push(`広さ：${landText(s)}`);
     if (s.hasKey) lines.push('鍵：あり');
+    if (p.memo?.trim()) lines.push(`メモ：${p.memo.trim()}`);
     const pdf = pdfOf(s.workNo);
     if (pdf) lines.push(`資料：${pdf}`);
   }
